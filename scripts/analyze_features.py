@@ -105,6 +105,18 @@ print(f"   same sign:   {same_label:.3f}")
 print(f"   same signer: {same_signer:.3f}   (by chance: {base_signer:.3f})")
 print("   If 'same signer' is far above chance, the features also encode who is signing.\n")
 
+# Bootstrap 95% intervals over the val+test query clips
+rng = np.random.default_rng(0)
+hits = {"same sign": y[tr][idx] == y[ev],
+        "same signer": signer[tr][idx] == signer[ev],
+        "signer chance": np.array([np.mean(signer[tr] == s) for s in signer[ev]])}
+for name, h in hits.items():
+    b = [rng.choice(h, len(h)).mean() for _ in range(2000)]
+    lo, hi = np.percentile(b, [2.5, 97.5])
+    print(f"   {name:14s} {h.mean():.3f}  95% CI {lo:.3f}-{hi:.3f}")
+    out[f"ci_{name.replace(' ', '_')}"] = [lo, hi]
+
+
 # 6. confused pairs
 pred = clf_all.predict(cols(["shape", "missing", "location"])[ev])
 cm = confusion_matrix(y[ev], pred, labels=range(100))
